@@ -1,0 +1,38 @@
+<html>
+<head><title>[SIAKAD-ITS] Kuesioner Evaluasi Matakuliah</title></head>
+<body>
+  <form name="fMenu" id="fMenu" method="post">
+    <select name="sRoles" id="sRoles"><option value="10" selected>Mahasiswa</option></select>
+    <select name="sFak" id="sFak"><option value="12" selected>SIMT</option></select>
+    <select name="sJur" id="sJur">
+      <option value="">- Pilih Prodi -</option>
+      <option value="91210" selected>91210 - 09215010 - S-2 MANAJEMEN TEKNOLOGI</option>
+    </select>
+    <table><tr><td>Periode: Semester Gasal 2026/2027 Tanggal: Mon, 21 Dec 2026 14:00:00 +0700</td></tr></table>
+    <table><tr><td>[x149 ] User ID: 6032000001, Mahasiswa Contoh Hak Akses:</td></tr></table>
+  </form>
+  <form name="sipform" id="sipform" method="post">
+    <select name="semesterTerm" id="semesterTerm"><option value="1" selected>Gasal</option></select>
+    <select name="thnAjaran" id="thnAjaran"><option value="2026" selected>2026</option></select>
+    <input type="hidden" name="act" id="act" value="">
+    <input type="hidden" name="key" id="key" value="">
+    <input type="hidden" name="page" id="page" value="1">
+    <table class="GridStyle_yudisium">
+      <tr><th rowspan="2">NO</th><th rowspan="2">KODE MK</th><th rowspan="2">MATA KULIAH</th><th rowspan="2">DOSEN</th><th colspan="2">KUESIONER</th></tr>
+      <tr><th>MK</th><th>DOSEN</th></tr>
+      <tr><td>1</td><td>IT255101</td><td>Statistika Bisnis</td><td>TEAM TEACHING</td><td></td><td></td></tr>
+      <tr><td></td><td></td><td></td><td>Budi Santoso, S.Si., M.Si., Ph.D.</td><td>BELUM</td><td>BELUM</td></tr>
+      <tr><td></td><td></td><td></td><td>Prof. Dr. Andi Pratama, S.Si., M.Si.</td><td>BELUM</td><td>BELUM</td></tr>
+      <tr><td>2</td><td>IT255110</td><td>Design Thinking</td><td>Siti Rahma, S.T., M.Sn., Ph.D.</td><td>SUDAH</td><td>BELUM</td></tr>
+    </table>
+    <select name="mk_kuesioner" id="mk_kuesioner">
+      <option value=""></option>
+      <option value="IT5101202591201">IT255101 - Statistika Bisnis [A] -- Budi Santoso, S.Si., M.Si., Ph.D.</option>
+      <option value="IT5110202591210">IT255110 - Design Thinking [M] -- Siti Rahma, S.T., M.Sn., Ph.D.</option>
+    </select>
+  </form>
+  <form name="form2" id="form2" method="post">
+    <input type="hidden" name="act" id="act" value="inputKuesioner">
+  </form>
+</body>
+</html>

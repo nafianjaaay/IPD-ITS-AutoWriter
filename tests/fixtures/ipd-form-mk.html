@@ -1,0 +1,40 @@
+<html>
+<body>
+  <script>
+    var radioNames = Array('MK1','MK2');
+  </script>
+  <form name="sipform" id="sipform" method="post">
+    <input type="hidden" name="act" id="act" value="">
+  </form>
+  <form name="form2" id="form2" method="post" onsubmit="return cekInput()">
+    <input type="hidden" name="act" id="act" value="inputKuesioner">
+    <h3>IT255101 - Statistika Bisnis [A] -- Budi Santoso, S.Si., M.Si., Ph.D.</h3>
+    <h2>Daftar pertanyaan untuk penilaian</h2>
+    <table class="FilterBox">
+      <tr>
+        <td><strong>1.</strong></td>
+        <td>
+          <div style="font-weight:bold">Apakah dosen Anda menyampaikan Rencana Pembelajaran (RP) di awal perkuliahan ?</div>
+          <div><input type="radio" id="MK11" name="MK1" value="1"> <label for="MK11">1. Tidak - No</label>
+          <div><input type="radio" id="MK12" name="MK1" value="2"> <label for="MK12">2. Kurang jelas</label>
+          <div><input type="radio" id="MK13" name="MK1" value="3"> <label for="MK13">3. Cukup jelas</label>
+          <div><input type="radio" id="MK14" name="MK1" value="4"> <label for="MK14">4. Sudah dan sangat jelas</label></div></div></div></div>
+        </td>
+      </tr>
+      <tr>
+        <td><strong>2.</strong></td>
+        <td>
+          <div style="font-weight:bold">Berapa kali dosen Anda memberikan tes/evaluasi pada mata kuliah ini?</div>
+          <div><input type="radio" id="MK21" name="MK2" value="1"> <label for="MK21">1. 1 (satu) kali</label>
+          <div><input type="radio" id="MK22" name="MK2" value="2"> <label for="MK22">2. 2 (dua) kali</label>
+          <div><input type="radio" id="MK23" name="MK2" value="3"> <label for="MK23">3. 3 (tiga) kali</label>
+          <div><input type="radio" id="MK24" name="MK2" value="4"> <label for="MK24">4. Lebih dari 3 (tiga) kali</label></div></div></div></div>
+        </td>
+      </tr>
+    </table>
+    <textarea id="txtKomentar" name="txtKomentar" maxlength="1000"></textarea>
+    <input type="checkbox" id="chkPermanent" name="chkPermanent" value="1"> Data yang saya isikan sudah benar
+    <input type="submit" name="button" value="SIMPAN">
+  </form>
+</body>
+</html>

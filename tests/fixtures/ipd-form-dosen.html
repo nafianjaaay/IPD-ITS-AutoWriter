@@ -1,0 +1,27 @@
+<html>
+<body>
+  <script>
+    var radioNames = Array('DO1');
+  </script>
+  <form name="form2" id="form2" method="post">
+    <input type="hidden" name="act" id="act" value="inputKuesioner">
+    <h3>IT255101 - Statistika Bisnis [A]</h3>
+    <h3>[19800101] Budi Santoso, S.Si., M.Si., Ph.D.</h3>
+    <table class="FilterBox">
+      <tr>
+        <td><strong>1.</strong></td>
+        <td>
+          <div style="font-weight:bold">Dosen membantu meningkatkan kemampuan mahasiswa</div>
+          <div><input type="radio" id="DO11" name="DO1" value="1"> <label for="DO11">1. Kurang</label>
+          <div><input type="radio" id="DO12" name="DO1" value="2"> <label for="DO12">2. Cukup</label>
+          <div><input type="radio" id="DO13" name="DO1" value="3"> <label for="DO13">3. Baik</label>
+          <div><input type="radio" id="DO14" name="DO1" value="4"> <label for="DO14">4. Sangat Baik</label></div></div></div></div>
+        </td>
+      </tr>
+    </table>
+    <textarea id="txtKomentar" name="txtKomentar" maxlength="1000"></textarea>
+    <input type="checkbox" id="chkPermanent" name="chkPermanent" value="1">
+    <input type="submit" name="button" value="SIMPAN">
+  </form>
+</body>
+</html>
