@@ -1,0 +1,71 @@
+# IPD ITS AutoWriter
+
+[![CI](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/actions/workflows/ci.yml/badge.svg)](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/actions/workflows/ci.yml)
+[![Release](https://img.shields.io/github/v/release/nafianjaaay/IPD-ITS-AutoWriter)](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+
+Ekstensi Chrome dan Edge (Manifest V3) untuk mengisi kuesioner evaluasi mata kuliah (IPM) dan dosen (IPD) di SIAKAD ITS langsung dari sesi browser yang sudah login.
+
+Proyek komunitas independen, bukan bagian resmi dari ITS maupun DPTSI.
+
+## Cara Pakai (Tanpa Coding)
+
+1. Unduh file `.zip` terbaru dari halaman [Releases](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/releases), lalu ekstrak.
+2. Buka `chrome://extensions` (atau `edge://extensions`) dan aktifkan **Developer mode**.
+3. Klik **Load unpacked**, lalu pilih folder hasil ekstrak.
+4. Login ke SIAKAD ITS dan buka menu **Kuesioner Evaluasi Matakuliah (IPM)**.
+5. Klik ikon **IPD ITS AutoWriter** di toolbar browser.
+
+Pilih profil nilai (`Sangat Baik`, `Realistis`, atau `Seimbang`), lalu tekan **Start**. Jika ada dosen tertentu yang ingin diberi penilaian berbeda, klik mata kuliahnya untuk menandai `Terbaik`, `Kurang`, atau `Lewati` sebelum menjalankan otomasi.
+
+## Apa yang Didukung
+
+- Berjalan langsung dengan sesi `akademik.its.ac.id` yang aktif. Tidak meminta password dan tidak perlu menyalin header Cookie.
+- Mengisi kuesioner mata kuliah (IPM), memverifikasi ulang statusnya ke server, lalu membuka dan mengisi kuesioner tiap dosen pengampu (*team teaching*).
+- Penandaan per dosen (`Ikut`, `Terbaik`, `Kurang`, `Lewati`) yang mengalahkan profil global.
+- Menjaga pertanyaan faktual seperti jumlah tes (`MK10`) agar tidak ikut teracak.
+- Komentar otomatis Bahasa Indonesia atau English yang unik per form, mendukung template pribadi (`{mk}`, `{dosen}`), dan dibersihkan ke ASCII agar aman pada encoding `windows-1252`.
+- HUD progres di bagian bawah tab SIAKAD (Shadow DOM) serta checkpoint otomatis di `chrome.storage.local` bila Side Panel tertutup atau sesi SSO habis.
+- Opsi **Uji 1 mata kuliah dulu**, **Lihat ringkasan**, ekspor/impor preset JSON tanpa kredensial, dan tombol **Salin diagnostik** yang menyamarkan ID dan nama.
+
+## Catatan Penting
+
+- Pengiriman kuesioner ke SIAKAD bersifat permanen dan tidak bisa diubah.
+- Tabel *Riwayat Pengisian Kuesioner* di halaman utama SIAKAD hanya diperbarui setiap 1 jam. Status akurat dibaca langsung dari tiap form.
+- Jika sesi SSO habis atau muncul halaman verifikasi manual, proses berhenti aman sampai Anda menyelesaikannya sendiri di tab SIAKAD.
+
+## Privasi
+
+Seluruh proses berjalan lokal di browser tanpa server eksternal atau analitik. Izin `host_permissions` hanya berlaku untuk `https://akademik.its.ac.id/*`. Rincian lengkap ada di [PRIVACY.md](PRIVACY.md).
+
+## Pengembangan Lokal
+
+Kebutuhan: Node.js 20+ dan npm.
+
+```bash
+npm install
+npm test
+npm run typecheck
+npm run build
+```
+
+Hasil build tersedia di `.output/chrome-mv3`. Untuk membuat arsip distribusi, jalankan `npm run zip`.
+
+### Struktur Folder
+
+- `src/adapters/siakad/`: parser HTML `windows-1252`, pencocokan nama dosen, dan klien HTTP sekuensial.
+- `src/core/`: logika murni tanpa API browser (skor, komentar, penyimpanan lokal, runner antrean).
+- `src/entrypoints/`: `background.ts`, `content.ts` (HUD Shadow DOM), dan `sidepanel/` (UI React).
+- `tests/`: fixture HTML tanpa data pribadi beserta unit test Vitest.
+
+Jika HTML SIAKAD berubah, panduan kontribusi ada di [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Lisensi
+
+[MIT](LICENSE)
+
+---
+
+### English Summary
+
+IPD ITS AutoWriter is an unofficial Chrome/Edge MV3 extension that helps ITS students complete course (IPM) and lecturer (IPD) evaluations directly inside their logged-in `akademik.its.ac.id` tab. It collects no telemetry, stores no passwords, supports per-lecturer overrides (`Ikut`, `Terbaik`, `Kurang`, `Lewati`), protects factual questions from randomization, generates unique ASCII-safe comments (ID/EN), and verifies every submission via readback. Download the latest archive from [Releases](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/releases) and load it unpacked via `chrome://extensions`.
