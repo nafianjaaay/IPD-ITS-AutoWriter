@@ -81,6 +81,14 @@ interface StartResponse {
   error?: string;
 }
 
+interface SyncResponse {
+  ok: boolean;
+  phase?: RunnerPhase;
+  courses?: Course[];
+  completedKeys?: string[];
+  error?: string;
+}
+
 async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return tab;
@@ -253,12 +261,12 @@ export function App() {
   }, []);
 
   const queue = useMemo(
-    () => buildQueue(courses, draft, config.canary, config.rememberLecturers),
-    [courses, draft, config.canary, config.rememberLecturers],
+    () => buildQueue(courses, draft, config.canary, config.rememberLecturers, config.targetMode),
+    [courses, draft, config.canary, config.rememberLecturers, config.targetMode],
   );
   const fullQueue = useMemo(
-    () => buildQueue(courses, draft, false, config.rememberLecturers),
-    [courses, draft, config.rememberLecturers],
+    () => buildQueue(courses, draft, false, config.rememberLecturers, config.targetMode),
+    [courses, draft, config.rememberLecturers, config.targetMode],
   );
 
   const summary = useMemo(() => {
@@ -279,6 +287,7 @@ export function App() {
   const skippedPending = useMemo(() => {
     const list: Array<{ course: Course; lecturerName: string }> = [];
     for (const c of courses) {
+      if (draft.tones[c.optionValue] === 'skip') continue;
       if (!c.courseDone && !draft.completed[c.optionValue]) continue;
       for (const lec of c.lecturers) {
         const k = lecturerKey(c.optionValue, lec.name);
@@ -318,7 +327,7 @@ export function App() {
         }
         const refreshedDraft = await loadDraft(context, config.rememberLecturers);
         setDraft(refreshedDraft);
-        const remaining = buildQueue(courses, refreshedDraft, false, config.rememberLecturers).length;
+        const remaining = buildQueue(courses, refreshedDraft, false, config.rememberLecturers, config.targetMode).length;
         if (res.phase === 'completed') {
           setPhase(remaining === 0 ? 'completed' : 'idle');
           if (res.completedCount) showToast(`${res.completedCount} kuesioner terkirim.`);
@@ -340,6 +349,46 @@ export function App() {
     setPausing(true);
     sendToActiveTab({ type: 'IPD_PAUSE' }).catch(() => {});
   }, []);
+
+  const syncLive = useCallback(async () => {
+    if (!context || !courses.length || phase === 'running' || pausing) return;
+    closeOverlays();
+    setPhase('running');
+    setErrorMsg(null);
+    setProgress({ current: 0, total: courses.length });
+    try {
+      const res = await sendToActiveTab<SyncResponse>({
+        type: 'IPD_SYNC_STATUS',
+        context,
+        courses,
+        config,
+      });
+      setActiveCourseOpt(null);
+      setPausing(false);
+      if (!res?.ok) {
+        setPhase('halted_error');
+        setErrorMsg(res?.error ?? 'Gagal memeriksa status live.');
+        return;
+      }
+      if (res.courses) setCourses(res.courses);
+      const refreshedDraft = await loadDraft(context, config.rememberLecturers);
+      setDraft(refreshedDraft);
+      const nextCourses = res.courses ?? courses;
+      const remaining = buildQueue(nextCourses, refreshedDraft, false, config.rememberLecturers, config.targetMode).length;
+      if (res.phase === 'completed') {
+        setPhase(remaining === 0 ? 'completed' : 'idle');
+        showToast(`Status diperbarui: ${res.completedKeys?.length ?? 0} selesai.`);
+      } else {
+        setPhase(res.phase ?? 'idle');
+        if (res.error) setErrorMsg(res.error);
+      }
+    } catch (err) {
+      setActiveCourseOpt(null);
+      setPausing(false);
+      setPhase('halted_error');
+      setErrorMsg(err instanceof Error ? err.message : 'Koneksi ke tab SIAKAD terputus.');
+    }
+  }, [context, courses, config, phase, pausing, closeOverlays, showToast]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -606,11 +655,15 @@ export function App() {
               const doneCount = (mkDone ? 1 : 0) + doneLecturers;
               const isAct = activeCourseOpt === c.optionValue && phase === 'running';
 
+              const courseSkipped = draft.tones[c.optionValue] === 'skip';
               let statusText = 'Belum';
               let statusClass = '';
               if (isAct) {
                 statusText = 'Mengisi...';
                 statusClass = 'running';
+              } else if (courseSkipped) {
+                statusText = 'Dilewati';
+                statusClass = '';
               } else if (mkDone && doneCount >= targetCount) {
                 statusText = 'Selesai';
                 statusClass = 'done';
@@ -936,6 +989,22 @@ export function App() {
                 <IconChevron />
               </div>
             </button>
+            <div className="row static">
+              <div className="row-main"><div className="row-title">Lewati mata kuliah ini</div></div>
+              <label className="switch">
+                <input
+                  type="checkbox"
+                  checked={draft.tones[inspCourse.optionValue] === 'skip'}
+                  onChange={(e) => {
+                    const nextTones = { ...draft.tones };
+                    if (e.target.checked) nextTones[inspCourse.optionValue] = 'skip';
+                    else delete nextTones[inspCourse.optionValue];
+                    persistDraft({ ...draft, tones: nextTones });
+                  }}
+                />
+                <span />
+              </label>
+            </div>
           </div>
         </div>
       </>
@@ -1152,6 +1221,18 @@ export function App() {
               </select>
             </div>
             <div className="row static">
+              <div className="row-main"><div className="row-title">Target pengiriman</div></div>
+              <select
+                className="select-inline"
+                value={config.targetMode}
+                onChange={(e) => persistConfig({ ...config, targetMode: e.target.value as UserConfig['targetMode'] })}
+              >
+                <option value="all">Semua</option>
+                <option value="course">Mata kuliah saja</option>
+                <option value="lecturer">Dosen saja</option>
+              </select>
+            </div>
+            <div className="row static">
               <div className="row-main"><div className="row-title">Kecepatan</div></div>
               <select
                 className="select-inline"
@@ -1222,6 +1303,9 @@ export function App() {
           </div>
 
           <div className="group">
+            <button type="button" className="row" disabled={!courses.length} onClick={syncLive}>
+              <div className="row-main"><div className="row-title">Cek status live</div></div>
+            </button>
             <button type="button" className="row" onClick={handleExport}>
               <div className="row-main"><div className="row-title">Ekspor preset JSON</div></div>
             </button>

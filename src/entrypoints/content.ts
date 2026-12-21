@@ -1,12 +1,13 @@
 import { defineContentScript } from 'wxt/sandbox';
 import { createSiakadAdapter, scanCurrentPage, SIAKAD_MK_URL } from '../adapters/siakad/client';
-import { buildQueue, runQueue } from '../core/runner';
+import { buildQueue, runQueue, syncLiveStatuses } from '../core/runner';
 import { loadDraft, saveDraft } from '../core/storage';
 import type { AccountContext, Course, CourseDraft, ParsedForm, QueueItem, UserConfig } from '../adapters/siakad/types';
 
 export type ContentRequest =
   | { type: 'IPD_STATUS' }
   | { type: 'IPD_SCAN' }
+  | { type: 'IPD_SYNC_STATUS'; context: AccountContext; courses: Course[]; config: UserConfig }
   | { type: 'IPD_PREVIEW_COURSE'; context: AccountContext; course: Course }
   | { type: 'IPD_PREVIEW_LECTURER'; context: AccountContext; course: Course; lecturerName: string }
   | { type: 'IPD_START'; context: AccountContext; courses: Course[]; config: UserConfig; draft: CourseDraft; ignoreCanary?: boolean }
@@ -239,10 +240,42 @@ export default defineContentScript({
           return { ok: true };
         }
 
+        if (msg.type === 'IPD_SYNC_STATUS') {
+          const adapter = createSiakadAdapter(msg.context);
+          activeRun = true;
+          pauseFlag = false;
+          updateHud('Memeriksa status...', 1, Math.max(msg.courses.length, 1));
+          try {
+            const result = await syncLiveStatuses({
+              courses: msg.courses,
+              adapter,
+              sleep: interruptibleSleep,
+              shouldPause: () => pauseFlag,
+              onProgress: (index, total, label) => {
+                activeProgress = { index, total, courseOption: '', label };
+                updateHud(label, index, total);
+                chrome.runtime.sendMessage({ type: 'IPD_PROGRESS', index, total, item: { label, courseOption: '' } }).catch(() => {});
+              },
+            });
+            if (result.completedKeys.length) {
+              const latestDraft = await loadDraft(msg.context, msg.config.rememberLecturers);
+              const nextCompleted = { ...latestDraft.completed };
+              for (const k of result.completedKeys) nextCompleted[k] = true;
+              await saveDraft(msg.context, { ...latestDraft, completed: nextCompleted }, msg.config.rememberLecturers);
+            }
+            return { ok: true, ...result };
+          } finally {
+            activeRun = false;
+            activeProgress = null;
+            sleepAbort = null;
+            removeHud();
+          }
+        }
+
         if (msg.type === 'IPD_START') {
           const adapter = createSiakadAdapter(msg.context);
           const canary = msg.ignoreCanary ? false : msg.config.canary;
-          const queue = buildQueue(msg.courses, msg.draft, canary, msg.config.rememberLecturers);
+          const queue = buildQueue(msg.courses, msg.draft, canary, msg.config.rememberLecturers, msg.config.targetMode);
           if (!queue.length) return { ok: true, phase: 'completed', completedCount: 0 };
 
           activeRun = true;
