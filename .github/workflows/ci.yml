@@ -19,7 +19,7 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run zip
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: ipd-its-autowriter-mv3
           path: .output/*.zip
