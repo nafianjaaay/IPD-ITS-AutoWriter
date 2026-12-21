@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 - 2026-12-21
 
 - Added strict lecturer-set equality verification between history table and course page.
 - Added pre-submit form checks ensuring radio questions and `#chkPermanent` exist before posting.
