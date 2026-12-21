@@ -3,6 +3,7 @@ export type LecturerTone = 'default' | 'fav' | 'bad' | 'skip';
 export type CommentLang = 'id' | 'en';
 export type SpeedPreset = 'fast' | 'normal' | 'calm';
 export type ThemeMode = 'auto' | 'light' | 'dark';
+export type TargetMode = 'all' | 'course' | 'lecturer';
 
 export type AuthState = 'ok' | 'sso_expired' | 'verification_required' | 'wrong_page';
 
@@ -84,6 +85,7 @@ export interface UserConfig {
   lang: CommentLang;
   mk10Value: number;
   speed: SpeedPreset;
+  targetMode: TargetMode;
   canary: boolean;
   theme: ThemeMode;
   rememberLecturers: boolean;
@@ -104,6 +106,7 @@ export const DEFAULT_CONFIG: UserConfig = {
   lang: 'id',
   mk10Value: 3,
   speed: 'normal',
+  targetMode: 'all',
   canary: false,
   theme: 'auto',
   rememberLecturers: true,

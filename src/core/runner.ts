@@ -8,6 +8,7 @@ import {
   type ParsedForm,
   type QueueItem,
   type RunnerPhase,
+  type TargetMode,
   type UserConfig,
 } from '../adapters/siakad/types';
 import { generateComment, sanitizeComment } from './comments';
@@ -41,12 +42,16 @@ export function buildQueue(
   draft: CourseDraft,
   canary: boolean,
   rememberLecturers = true,
+  targetMode: TargetMode = 'all',
 ): QueueItem[] {
   const targetCourses = canary ? courses.slice(0, 1) : courses;
   const items: QueueItem[] = [];
 
   for (const c of targetCourses) {
-    if (!c.courseDone && !draft.completed[c.optionValue]) {
+    if (draft.tones[c.optionValue] === 'skip') continue;
+
+    const courseDone = c.courseDone || !!draft.completed[c.optionValue];
+    if (targetMode !== 'lecturer' && !courseDone) {
       items.push({
         key: c.optionValue,
         kind: 'course',
@@ -56,6 +61,10 @@ export function buildQueue(
         label: c.name,
       });
     }
+
+    if (targetMode === 'course') continue;
+    if (targetMode === 'lecturer' && !courseDone) continue;
+
     for (const lec of c.lecturers) {
       const key = lecturerKey(c.optionValue, lec.name);
       const tone = resolveLecturerTone(draft, c.optionValue, lec, rememberLecturers);
@@ -84,8 +93,8 @@ function isTransientError(err: unknown): boolean {
   return err instanceof Error && err.name === 'TransientError';
 }
 
-function escapeRegExp(text: string): string {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+function hasCourseCode(heading: string, expectedCode: string): boolean {
+  return heading.split(/\s+/).includes(expectedCode);
 }
 
 async function withRetry<T>(
@@ -106,6 +115,15 @@ async function withRetry<T>(
   throw lastErr;
 }
 
+function validateFormReady(form: ParsedForm, label: string): void {
+  if (!form.radioNames.length || !form.questions.length) {
+    throw new Error(`Struktur pertanyaan ${label} tidak dikenali.`);
+  }
+  if (!form.hasPermanentCheck) {
+    throw new Error(`Checkbox persetujuan permanen tidak ditemukan pada ${label}.`);
+  }
+}
+
 function verifyHeading(
   form: ParsedForm,
   expectedCode: string,
@@ -113,15 +131,14 @@ function verifyHeading(
   expectedNip?: string,
 ): void {
   if (form.kind === 'course') {
-    const codePattern = new RegExp(`(^|\\s)${escapeRegExp(expectedCode)}(\\s|$)`);
-    if (!codePattern.test(form.heading)) {
+    if (!hasCourseCode(form.heading, expectedCode)) {
       throw new Error(`Form tidak sesuai kode mata kuliah ${expectedCode}.`);
     }
     return;
   }
   // Lecturer pages print the short code (e.g. IT5101) instead of IT255101, so check name + [NIP].
   const matchesCourse =
-    new RegExp(`(^|\\s)${escapeRegExp(expectedCode)}(\\s|$)`).test(form.heading) ||
+    hasCourseCode(form.heading, expectedCode) ||
     (!!expectedName && form.heading.toLowerCase().includes(expectedName.toLowerCase()));
   if (!matchesCourse) {
     throw new Error(`Form dosen tidak sesuai mata kuliah ${expectedCode}.`);
@@ -226,6 +243,7 @@ export async function runQueue(opts: RunOptions): Promise<RunResult> {
           if (!comment) throw new Error(`Komentar kosong untuk ${course.code}.`);
           usedComments.add(comment);
 
+          validateFormReady(form, course.code);
           await opts.adapter.submitCourse(form, scores, comment);
           submittedNow = true;
           const verify = await withRetry(() => opts.adapter.openCourse(course), sleep);
@@ -273,6 +291,7 @@ export async function runQueue(opts: RunOptions): Promise<RunResult> {
             if (!comment) throw new Error(`Komentar kosong untuk form dosen ${course.code}.`);
             usedComments.add(comment);
 
+            validateFormReady(form, `form dosen ${course.code}`);
             await opts.adapter.submitLecturer(match.url, form, scores, comment);
             submittedNow = true;
             const verify = await withRetry(() => opts.adapter.openLecturer(match.url!), sleep);
@@ -303,4 +322,79 @@ export async function runQueue(opts: RunOptions): Promise<RunResult> {
   }
 
   return { phase: 'completed', completedCount };
+}
+
+export interface SyncOptions {
+  courses: Course[];
+  adapter: RunnerAdapter;
+  sleep?: (ms: number) => Promise<void>;
+  shouldPause: () => boolean;
+  onProgress: (index: number, total: number, label: string) => void;
+}
+
+export interface SyncResult {
+  phase: RunnerPhase;
+  courses: Course[];
+  completedKeys: string[];
+  error?: string;
+}
+
+export async function syncLiveStatuses(opts: SyncOptions): Promise<SyncResult> {
+  const sleep = opts.sleep ?? defaultSleep;
+  const updated: Course[] = opts.courses.map((c) => ({
+    ...c,
+    lecturers: c.lecturers.map((l) => ({ ...l })),
+  }));
+  const completedKeys: string[] = [];
+
+  for (let i = 0; i < updated.length; i++) {
+    if (opts.shouldPause()) return { phase: 'paused', courses: updated, completedKeys };
+    const course = updated[i];
+    opts.onProgress(i + 1, updated.length, `Cek ${course.code}`);
+
+    try {
+      const form = await withRetry(() => opts.adapter.openCourse(course), sleep);
+      verifyHeading(form, course.code);
+      course.courseDone = form.alreadyFilled;
+      if (!form.alreadyFilled) continue;
+
+      completedKeys.push(course.optionValue);
+      const refs = await opts.adapter.listLecturers(course, form);
+      for (const ref of refs) {
+        if (opts.shouldPause()) return { phase: 'paused', courses: updated, completedKeys };
+        const lec = course.lecturers.find((l) => l.name === ref.name);
+        if (!lec) continue;
+        lec.nip = ref.nip;
+        lec.url = ref.url;
+        if (ref.done || !ref.url) {
+          lec.done = true;
+          completedKeys.push(lecturerKey(course.optionValue, lec.name));
+          continue;
+        }
+        const lecForm = await withRetry(() => opts.adapter.openLecturer(ref.url!), sleep);
+        verifyHeading(lecForm, course.code, course.name, ref.nip);
+        lec.done = lecForm.alreadyFilled;
+        if (lecForm.alreadyFilled) {
+          completedKeys.push(lecturerKey(course.optionValue, lec.name));
+        }
+      }
+    } catch (err) {
+      if (isAuthError(err)) {
+        return {
+          phase: 'halted_auth',
+          courses: updated,
+          completedKeys,
+          error: err instanceof Error ? err.message : 'Sesi berakhir.',
+        };
+      }
+      return {
+        phase: 'halted_error',
+        courses: updated,
+        completedKeys,
+        error: err instanceof Error ? err.message : 'Gagal memeriksa status.',
+      };
+    }
+  }
+
+  return { phase: 'completed', courses: updated, completedKeys };
 }

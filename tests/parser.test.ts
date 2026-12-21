@@ -76,6 +76,34 @@ describe('parseQuestionnaireForm', () => {
     expect(form.questions[0].options[0].label).toBe('1. Kurang');
     expect(form.questions[0].options[3].label).toBe('4. Sangat Baik');
   });
+
+  it('parses S1 bilingual lecturer questionnaire dynamically without hardcoded text lists', () => {
+    const s1Html = `<html><body>
+      <script>var radioNames = Array("DO1", "DO2");</script>
+      <form id="form2">
+        <input type="hidden" name="act" value="inputKuesioner">
+        <h3>IT101 - Dasar Pemrograman [A]</h3>
+        <h3>Budi Santoso [19800101]</h3>
+        <table class="FilterBox">
+          <tr><td><strong>1.</strong></td><td><div style="font-weight:bold">Dosen melaksanakan pembelajaran sesuai dengan yang tertulis di rencana pembelajaran semester (RPS). The Lecturer implement the learning process according to what is written in the semester learning plan (RPS).</div>
+            <input type="radio" id="DO11" name="DO1" value="1"><label for="DO11">1. Kurang</label>
+            <input type="radio" id="DO14" name="DO1" value="4"><label for="DO14">4. Sangat Baik</label>
+          </td></tr>
+          <tr><td><strong>2.</strong></td><td><div style="font-weight:bold">Dosen melakukan penilaian pembelajaran secara transparan, obyektif, edukatif, otentik, dan akuntabel.</div>
+            <input type="radio" id="DO21" name="DO2" value="1"><label for="DO21">1. Kurang</label>
+            <input type="radio" id="DO24" name="DO2" value="4"><label for="DO24">4. Sangat Baik</label>
+          </td></tr>
+        </table>
+        <textarea id="txtKomentar" name="txtKomentar" maxlength="1000"></textarea>
+        <input type="checkbox" id="chkPermanent" value="1">
+      </form>
+    </body></html>`;
+    const form = parseQuestionnaireForm(s1Html, 'lecturer');
+    expect(form.radioNames).toEqual(['DO1', 'DO2']);
+    expect(form.questions[0].text).toContain('RPS');
+    expect(form.questions[0].factual).toBe(false);
+    expect(form.hasPermanentCheck).toBe(true);
+  });
 });
 
 describe('matchLecturerName and resolveLecturerRefs', () => {
@@ -100,6 +128,18 @@ describe('matchLecturerName and resolveLecturerRefs', () => {
     expect(resolved[0].done).toBe(false);
     expect(resolved[1].done).toBe(true);
     expect(resolved[1].url).toBeNull();
+  });
+
+  it('rejects course page when lecturer set does not match the history table', () => {
+    const form = parseQuestionnaireForm(fixture('ipd-form-mk-filled.html'), 'course');
+    const extraLecturer = [
+      { name: 'Budi Santoso, S.Si., M.Si., Ph.D.', done: false },
+      { name: 'Prof. Dr. Andi Pratama, S.Si., M.Si.', done: false },
+      { name: 'Citra Lestari, S.Kom., M.Kom., Ph.D.', done: false },
+    ];
+    expect(() =>
+      resolveLecturerRefs(form.lecturerLinks ?? [], extraLecturer, 'https://akademik.its.ac.id/ipd_kuesionermk.php'),
+    ).toThrow(/tidak cocok/i);
   });
 });
 

@@ -84,6 +84,7 @@ export function exportPresetJson(config: UserConfig): string {
     lang: config.lang,
     mk10Value: config.mk10Value,
     speed: config.speed,
+    targetMode: config.targetMode,
     canary: config.canary,
     rememberLecturers: config.rememberLecturers,
     seed: config.seed,
@@ -103,6 +104,9 @@ export function parsePresetJson(raw: string): Partial<UserConfig> {
     out.mk10Value = Math.round(parsed.mk10Value);
   }
   if (parsed.speed === 'fast' || parsed.speed === 'normal' || parsed.speed === 'calm') out.speed = parsed.speed;
+  if (parsed.targetMode === 'all' || parsed.targetMode === 'course' || parsed.targetMode === 'lecturer') {
+    out.targetMode = parsed.targetMode;
+  }
   if (typeof parsed.canary === 'boolean') out.canary = parsed.canary;
   if (typeof parsed.rememberLecturers === 'boolean') out.rememberLecturers = parsed.rememberLecturers;
   if (typeof parsed.seed === 'number' && Number.isFinite(parsed.seed)) out.seed = Math.round(parsed.seed);

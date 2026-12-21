@@ -282,5 +282,9 @@ export function resolveLecturerRefs(
     });
   }
 
+  if (resolved.length !== existing.length) {
+    throw new Error('Daftar dosen pada halaman mata kuliah tidak cocok dengan tabel riwayat.');
+  }
+
   return resolved;
 }

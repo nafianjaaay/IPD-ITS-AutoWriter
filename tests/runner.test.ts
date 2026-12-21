@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { buildQueue, runQueue, type RunnerAdapter } from '../src/core/runner';
+import { buildQueue, runQueue, syncLiveStatuses, type RunnerAdapter } from '../src/core/runner';
 import { DEFAULT_CONFIG, emptyDraft, lecturerKey, type Course, type ParsedForm } from '../src/adapters/siakad/types';
 
 const makeCourse = (code: string, opt: string, lecturers: string[]): Course => ({
@@ -61,6 +61,27 @@ describe('buildQueue', () => {
     ];
     const queue = buildQueue(courses, emptyDraft(), true);
     expect(queue.map((q) => q.courseOption)).toEqual(['OPT1', 'OPT1', 'OPT1']);
+  });
+
+  it('skips an entire course and its lecturers when course tone is skip', () => {
+    const courses = [
+      makeCourse('IT101', 'OPT1', ['Dosen A']),
+      makeCourse('IT102', 'OPT2', ['Dosen B']),
+    ];
+    const draft = emptyDraft();
+    draft.tones.OPT1 = 'skip';
+    const queue = buildQueue(courses, draft, false);
+    expect(queue.map((q) => q.courseOption)).toEqual(['OPT2', 'OPT2']);
+  });
+
+  it('filters queue by targetMode (course only vs lecturer only for already-filled courses)', () => {
+    const c1 = makeCourse('IT101', 'OPT1', ['Dosen A']);
+    const c2 = makeCourse('IT102', 'OPT2', ['Dosen B']);
+    c2.courseDone = true;
+    const mkOnly = buildQueue([c1, c2], emptyDraft(), false, true, 'course');
+    expect(mkOnly.map((q) => q.key)).toEqual(['OPT1']);
+    const dosenOnly = buildQueue([c1, c2], emptyDraft(), false, true, 'lecturer');
+    expect(dosenOnly.map((q) => q.key)).toEqual([lecturerKey('OPT2', 'Dosen B')]);
   });
 });
 
@@ -298,5 +319,65 @@ describe('runQueue', () => {
 
     expect(result.phase).toBe('halted_error');
     expect(adapter.submitCourse).not.toHaveBeenCalled();
+  });
+
+  it('halts before submitting if form has no permanent checkbox or no radio questions', async () => {
+    const course = makeCourse('IT101', 'OPT1', []);
+    const badForm = makeForm('course', 'IT101 - Course IT101', 'MK', false);
+    badForm.hasPermanentCheck = false;
+    const adapter: RunnerAdapter = {
+      openCourse: async () => badForm,
+      submitCourse: vi.fn(),
+      listLecturers: vi.fn(),
+      openLecturer: vi.fn(),
+      submitLecturer: vi.fn(),
+    };
+
+    const result = await runQueue({
+      courses: [course],
+      queue: buildQueue([course], emptyDraft(), false),
+      config: DEFAULT_CONFIG,
+      draft: emptyDraft(),
+      adapter,
+      sleep: async () => {},
+      shouldPause: () => false,
+      onProgress: () => {},
+      onCompleteItem: vi.fn(),
+    });
+
+    expect(result.phase).toBe('halted_error');
+    expect(result.error).toMatch(/permanen/i);
+    expect(adapter.submitCourse).not.toHaveBeenCalled();
+  });
+});
+
+describe('syncLiveStatuses', () => {
+  it('reads real-time course and lecturer completion status without submitting anything', async () => {
+    const c1 = makeCourse('IT101', 'OPT1', ['Dosen A', 'Dosen B']);
+    const adapter: RunnerAdapter = {
+      openCourse: async () => makeForm('course', 'IT101 - Course IT101', 'MK', true),
+      submitCourse: vi.fn(),
+      listLecturers: async () => [
+        { name: 'Dosen A', nip: '111', url: 'https://akademik.its.ac.id/ipd_kuesionerdosen.php?nip=111', done: false },
+        { name: 'Dosen B', nip: '222', url: null, done: true },
+      ],
+      openLecturer: async () => makeForm('lecturer', 'IT101 - Course IT101 Dosen A [111]', 'DO', true),
+      submitLecturer: vi.fn(),
+    };
+
+    const res = await syncLiveStatuses({
+      courses: [c1],
+      adapter,
+      sleep: async () => {},
+      shouldPause: () => false,
+      onProgress: () => {},
+    });
+
+    expect(res.courses[0].courseDone).toBe(true);
+    expect(res.courses[0].lecturers[0].done).toBe(true);
+    expect(res.courses[0].lecturers[1].done).toBe(true);
+    expect(res.completedKeys).toEqual(['OPT1', lecturerKey('OPT1', 'Dosen A'), lecturerKey('OPT1', 'Dosen B')]);
+    expect(adapter.submitCourse).not.toHaveBeenCalled();
+    expect(adapter.submitLecturer).not.toHaveBeenCalled();
   });
 });
