@@ -1,6 +1,6 @@
 {
   "name": "ipd-its-autowriter",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Chrome/Edge extension to automate ITS IPM and IPD evaluations inside your logged-in SIAKAD session.",
   "license": "MIT",
   "private": true,

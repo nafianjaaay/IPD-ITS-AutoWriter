@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.1 - 2026-12-21
+
+- Fixed Side Panel showing "Buka Halaman IPD" when multiple Chrome windows are open by falling back across focused and open SIAKAD tabs.
+- Added automatic rescan on tab activation and SIAKAD page load completion.
+- Focused an existing SIAKAD tab instead of opening a duplicate tab when clicking "Buka SIAKAD ITS".
+
 ## 1.1.0 - 2026-12-21
 
 - Added strict lecturer-set equality verification between history table and course page.
