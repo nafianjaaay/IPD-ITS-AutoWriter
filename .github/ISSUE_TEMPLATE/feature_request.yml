@@ -1,0 +1,19 @@
+name: Feature Request
+description: Usulkan fitur baru atau dukungan jenjang/kasus SIAKAD lain.
+title: "[feat]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Masalah atau kebutuhan
+      description: Situasi apa yang ingin dipermudah?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Usulan solusi
+      description: Jelaskan perilaku yang diharapkan sesingkat mungkin.
+    validations:
+      required: true

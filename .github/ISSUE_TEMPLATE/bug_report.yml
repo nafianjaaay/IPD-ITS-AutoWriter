@@ -1,0 +1,38 @@
+name: Bug Report
+description: Laporkan masalah parsing HTML SIAKAD, error submit, atau kendala UI.
+title: "[bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: summary
+    attributes:
+      label: Ringkasan masalah
+      description: Jelaskan apa yang terjadi dan apa yang seharusnya terjadi.
+    validations:
+      required: true
+  - type: dropdown
+    id: degree
+    attributes:
+      label: Jenjang
+      options:
+        - D-3
+        - D-4
+        - S-1
+        - S-2
+        - S-3
+        - Profesi / Lainnya
+    validations:
+      required: true
+  - type: input
+    id: browser
+    attributes:
+      label: Browser dan versi
+      placeholder: Chrome 131 / Edge 131 (Windows / macOS / Linux)
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Output Salin diagnostik
+      description: Buka Pengaturan > Salin diagnostik. Jangan tempel NRP, nama, cookie, atau komentar asli.
+      render: json
