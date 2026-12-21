@@ -8,7 +8,13 @@ Ekstensi Chrome dan Edge (Manifest V3) untuk mengisi kuesioner evaluasi mata kul
 
 Proyek komunitas independen, bukan bagian resmi dari ITS maupun DPTSI.
 
-## Cara Pakai (Tanpa Coding)
+![Demo alur penggunaan IPD ITS AutoWriter](docs/media/demo.gif)
+
+*Ilustrasi demo memakai data contoh tanpa NRP atau nama dosen asli.*
+
+## Cara Pasang (Tanpa Coding)
+
+![Langkah instalasi IPD ITS AutoWriter](docs/media/install-steps.png)
 
 1. Unduh file `.zip` terbaru dari halaman [Releases](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/releases), lalu ekstrak.
 2. Buka `chrome://extensions` (atau `edge://extensions`) dan aktifkan **Developer mode**.
@@ -16,7 +22,15 @@ Proyek komunitas independen, bukan bagian resmi dari ITS maupun DPTSI.
 4. Login ke SIAKAD ITS dan buka menu **Kuesioner Evaluasi Matakuliah (IPM)**.
 5. Klik ikon **IPD ITS AutoWriter** di toolbar browser.
 
-Pilih profil nilai (`Sangat Baik`, `Realistis`, atau `Seimbang`), lalu tekan **Start**. Jika ada dosen tertentu yang ingin diberi penilaian berbeda, klik mata kuliahnya untuk menandai `Terbaik`, `Kurang`, atau `Lewati` sebelum menjalankan otomasi.
+## Cara Pakai
+
+1. Pilih profil nilai (`Sangat Baik`, `Realistis`, atau `Seimbang`).
+2. Bila ada dosen tertentu yang ingin diberi penilaian berbeda, klik mata kuliahnya lalu tandai `Terbaik`, `Kurang`, atau `Lewati`.
+3. Tekan **Start**, tinjau konfirmasi (atau klik **Lihat ringkasan**), lalu tekan **Kirim**.
+
+| Penandaan Per Dosen | Mode Gelap & HUD Progres |
+|---|---|
+| ![Penandaan per dosen](docs/media/preview-lecturer-tags.png) | ![Mode gelap dan HUD mengambang](docs/media/preview-dark.png) |
 
 ## Apa yang Didukung
 
