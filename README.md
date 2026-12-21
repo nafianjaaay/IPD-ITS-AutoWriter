@@ -38,7 +38,10 @@ Proyek komunitas independen, bukan bagian resmi dari ITS maupun DPTSI.
 
 - Berjalan langsung dengan sesi `akademik.its.ac.id` yang aktif. Tidak meminta password dan tidak perlu menyalin header Cookie.
 - Mengisi kuesioner mata kuliah (IPM), memverifikasi ulang statusnya ke server, lalu membuka dan mengisi kuesioner tiap dosen pengampu (*team teaching*).
-- Penandaan per dosen (`Ikut`, `Terbaik`, `Kurang`, `Lewati`) yang mengalahkan profil global.
+- Penandaan per dosen (`Ikut`, `Terbaik`, `Kurang`, `Lewati`) yang mengalahkan profil global, serta opsi melewati satu mata kuliah penuh.
+- Pilihan **Target pengiriman** (`Semua`, `Mata kuliah saja`, `Dosen saja`) dan aksi **Cek status live** untuk membaca status aktual langsung dari tiap form tanpa menunggu lag 1 jam tabel riwayat.
+- Membaca pertanyaan langsung dari HTML SIAKAD sehingga format S1 maupun S2 didukung otomatis tanpa daftar pertanyaan hardcoded.
+- Memeriksa kesamaan daftar dosen antara tabel riwayat dan halaman mata kuliah, serta memastikan struktur radio dan `#chkPermanent` valid sebelum mengirim.
 - Menjaga pertanyaan faktual seperti jumlah tes (`MK10`) agar tidak ikut teracak.
 - Komentar otomatis Bahasa Indonesia atau English yang unik per form, mendukung template pribadi (`{mk}`, `{dosen}`), dan dibersihkan ke ASCII agar aman pada encoding `windows-1252`.
 - HUD progres di bagian bawah tab SIAKAD (Shadow DOM) serta checkpoint otomatis di `chrome.storage.local` bila Side Panel tertutup atau sesi SSO habis.
@@ -84,4 +87,4 @@ Jika HTML SIAKAD berubah, panduan kontribusi ada di [CONTRIBUTING.md](CONTRIBUTI
 
 ### English Summary
 
-IPD ITS AutoWriter is an unofficial Chrome/Edge MV3 extension that helps ITS students complete course (IPM) and lecturer (IPD) evaluations directly inside their logged-in `akademik.its.ac.id` tab. It collects no telemetry, stores no passwords, supports per-lecturer overrides (`Ikut`, `Terbaik`, `Kurang`, `Lewati`), protects factual questions from randomization, generates unique ASCII-safe comments (ID/EN), and verifies every submission via readback. Download the latest archive from [Releases](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/releases) and load it unpacked via `chrome://extensions`.
+IPD ITS AutoWriter is an unofficial Chrome/Edge MV3 extension that helps ITS students complete course (IPM) and lecturer (IPD) evaluations directly inside their logged-in `akademik.its.ac.id` tab. It collects no telemetry, stores no passwords, parses S1 and S2 forms dynamically, supports per-lecturer overrides (`Ikut`, `Terbaik`, `Kurang`, `Lewati`), course skip, target filtering (`all` / `course` / `lecturer`), read-only live status sync, factual question protection, unique ASCII-safe comments (ID/EN), and readback verification. Download the latest archive from [Releases](https://github.com/nafianjaaay/IPD-ITS-AutoWriter/releases) and load it unpacked via `chrome://extensions`.

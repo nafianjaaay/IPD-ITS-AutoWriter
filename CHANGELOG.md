@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+- Added strict lecturer-set equality verification between history table and course page.
+- Added pre-submit form checks ensuring radio questions and `#chkPermanent` exist before posting.
+- Added `targetMode` setting (`all`, `course`, `lecturer`) and per-course skip toggle.
+- Added read-only `Cek status live` sync to check real-time completion directly from each form.
+- Added unit tests for S1 bilingual lecturer forms, strict lecturer mismatch, course skip, target filtering, pre-submit guards, and live sync.
+- Tightened Dependabot config to skip noisy major version bumps.
+
 ## 1.0.0 - 2026-12-21
 
 - First public release of IPD ITS AutoWriter (Chrome/Edge Manifest V3).
