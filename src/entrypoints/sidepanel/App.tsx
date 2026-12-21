@@ -23,6 +23,7 @@ import {
 } from '../../core/comments';
 import { buildQueue, resolveLecturerTone } from '../../core/runner';
 import { resolveScores } from '../../core/scores';
+import { isSiakadUrl, selectSiakadTab } from '../../core/tabs';
 import {
   buildSanitizedDiagnostics,
   clearDraft,
@@ -89,15 +90,17 @@ interface SyncResponse {
   error?: string;
 }
 
-async function getActiveTab(): Promise<chrome.tabs.Tab | undefined> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return tab;
+async function findSiakadTab(): Promise<chrome.tabs.Tab | undefined> {
+  const [current] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (isSiakadUrl(current?.url)) return current;
+  const [focused] = await chrome.tabs.query({ active: true, lastFocusedWindow: true });
+  if (isSiakadUrl(focused?.url)) return focused;
+  const matches = await chrome.tabs.query({ url: 'https://akademik.its.ac.id/*' });
+  return selectSiakadTab(current, focused, matches);
 }
 
-async function sendToActiveTab<T>(message: unknown): Promise<T> {
-  const tab = await getActiveTab();
-  if (!tab?.id) throw new Error('Tab aktif tidak ditemukan.');
-  return (await chrome.tabs.sendMessage(tab.id, message)) as T;
+async function sendToTab<T>(tabId: number, message: unknown): Promise<T> {
+  return (await chrome.tabs.sendMessage(tabId, message)) as T;
 }
 
 export function App() {
@@ -125,6 +128,12 @@ export function App() {
   const toastTimer = useRef<number | null>(null);
   const importInputRef = useRef<HTMLInputElement | null>(null);
   const prevFocusRef = useRef<HTMLElement | null>(null);
+  const targetTabIdRef = useRef<number | null>(null);
+  const phaseRef = useRef<RunnerPhase>('scanning');
+  const pausingRef = useRef(false);
+
+  phaseRef.current = phase;
+  pausingRef.current = pausing;
 
   const showToast = useCallback((msg: string) => {
     setToast(msg);
@@ -193,16 +202,18 @@ export function App() {
     setErrorMsg(null);
     setWrongPage(false);
 
-    const tab = await getActiveTab();
-    if (!tab?.url?.startsWith('https://akademik.its.ac.id/')) {
+    const tab = await findSiakadTab();
+    if (!tab?.id || !isSiakadUrl(tab.url)) {
+      targetTabIdRef.current = null;
       setWrongPage(true);
       setPhase('idle');
       return;
     }
+    targetTabIdRef.current = tab.id;
 
     try {
-      const status = await sendToActiveTab<StatusResponse>({ type: 'IPD_STATUS' });
-      const res = await sendToActiveTab<ScanResponse>({ type: 'IPD_SCAN' });
+      const status = await sendToTab<StatusResponse>(tab.id, { type: 'IPD_STATUS' });
+      const res = await sendToTab<ScanResponse>(tab.id, { type: 'IPD_SCAN' });
       if (!res?.ok || !res.context || !res.courses) {
         if (res?.errorName === 'AuthError') {
           setPhase('halted_auth');
@@ -260,6 +271,22 @@ export function App() {
     return () => chrome.runtime.onMessage.removeListener(listener);
   }, []);
 
+  useEffect(() => {
+    const maybeRescan = () => {
+      if (phaseRef.current === 'running' || pausingRef.current) return;
+      scanTab();
+    };
+    const onUpdated = (_tabId: number, info: chrome.tabs.TabChangeInfo, tab: chrome.tabs.Tab) => {
+      if (info.status === 'complete' && isSiakadUrl(tab.url)) maybeRescan();
+    };
+    chrome.tabs.onActivated?.addListener(maybeRescan);
+    chrome.tabs.onUpdated?.addListener(onUpdated);
+    return () => {
+      chrome.tabs.onActivated?.removeListener(maybeRescan);
+      chrome.tabs.onUpdated?.removeListener(onUpdated);
+    };
+  }, [scanTab]);
+
   const queue = useMemo(
     () => buildQueue(courses, draft, config.canary, config.rememberLecturers, config.targetMode),
     [courses, draft, config.canary, config.rememberLecturers, config.targetMode],
@@ -300,6 +327,17 @@ export function App() {
     return list;
   }, [courses, draft, config.rememberLecturers]);
 
+  const sendToTarget = useCallback(async <T,>(message: unknown): Promise<T> => {
+    let tabId = targetTabIdRef.current;
+    if (!tabId) {
+      const tab = await findSiakadTab();
+      tabId = tab?.id ?? null;
+      targetTabIdRef.current = tabId;
+    }
+    if (!tabId) throw new Error('Tab SIAKAD tidak ditemukan.');
+    return sendToTab<T>(tabId, message);
+  }, []);
+
   const startRun = useCallback(
     async (ignoreCanary = false) => {
       const target = ignoreCanary ? fullQueue : queue;
@@ -310,7 +348,7 @@ export function App() {
       setProgress({ current: 0, total: target.length });
 
       try {
-        const res = await sendToActiveTab<StartResponse>({
+        const res = await sendToTarget<StartResponse>({
           type: 'IPD_START',
           context,
           courses,
@@ -342,13 +380,13 @@ export function App() {
         setErrorMsg(err instanceof Error ? err.message : 'Koneksi ke tab SIAKAD terputus.');
       }
     },
-    [context, courses, config, draft, queue, fullQueue, phase, pausing, closeOverlays, showToast],
+    [context, courses, config, draft, queue, fullQueue, phase, pausing, closeOverlays, showToast, sendToTarget],
   );
 
   const pauseRun = useCallback(() => {
     setPausing(true);
-    sendToActiveTab({ type: 'IPD_PAUSE' }).catch(() => {});
-  }, []);
+    sendToTarget({ type: 'IPD_PAUSE' }).catch(() => {});
+  }, [sendToTarget]);
 
   const syncLive = useCallback(async () => {
     if (!context || !courses.length || phase === 'running' || pausing) return;
@@ -357,7 +395,7 @@ export function App() {
     setErrorMsg(null);
     setProgress({ current: 0, total: courses.length });
     try {
-      const res = await sendToActiveTab<SyncResponse>({
+      const res = await sendToTarget<SyncResponse>({
         type: 'IPD_SYNC_STATUS',
         context,
         courses,
@@ -388,7 +426,7 @@ export function App() {
       setPhase('halted_error');
       setErrorMsg(err instanceof Error ? err.message : 'Koneksi ke tab SIAKAD terputus.');
     }
-  }, [context, courses, config, phase, pausing, closeOverlays, showToast]);
+  }, [context, courses, config, phase, pausing, closeOverlays, showToast, sendToTarget]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -441,7 +479,7 @@ export function App() {
       const msg = isLect
         ? { type: 'IPD_PREVIEW_LECTURER', context, course, lecturerName: lectName }
         : { type: 'IPD_PREVIEW_COURSE', context, course };
-      const res = await sendToActiveTab<{ ok: boolean; form?: ParsedForm; error?: string }>(msg);
+      const res = await sendToTarget<{ ok: boolean; form?: ParsedForm; error?: string }>(msg);
       if (res?.ok && res.form && !res.form.alreadyFilled) {
         setPreviewForm(res.form);
       } else {
@@ -481,7 +519,7 @@ export function App() {
   const handleOpenSkipped = async (course: Course, lecturerName: string) => {
     if (!context || phase === 'running') return;
     try {
-      const res = await sendToActiveTab<{ ok: boolean; error?: string }>({
+      const res = await sendToTarget<{ ok: boolean; error?: string }>({
         type: 'IPD_OPEN_LECTURER',
         context,
         course,
@@ -560,7 +598,16 @@ export function App() {
             type="button"
             className="primary-btn"
             style={{ width: 190, marginTop: 8 }}
-            onClick={() => chrome.tabs.create({ url: SIAKAD_MK_URL })}
+            onClick={async () => {
+              const existing = await findSiakadTab();
+              if (existing?.id) {
+                await chrome.tabs.update(existing.id, { active: true });
+                if (existing.windowId) await chrome.windows.update(existing.windowId, { focused: true });
+                scanTab();
+                return;
+              }
+              chrome.tabs.create({ url: SIAKAD_MK_URL });
+            }}
           >
             Buka SIAKAD ITS
           </button>
