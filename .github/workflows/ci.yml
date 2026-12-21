@@ -24,3 +24,4 @@ jobs:
         with:
           name: ipd-its-autowriter-mv3
           path: .output/*.zip
+          include-hidden-files: true
