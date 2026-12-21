@@ -1,0 +1,78 @@
+:root {
+  --font-ui: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", "Segoe UI", system-ui, sans-serif;
+
+  --panel-bg: #F2F2F7;
+  --group-bg: #FFFFFF;
+  --sheet-bg: #F2F2F7;
+  --separator: rgba(60, 60, 67, 0.13);
+  --label: #1D1D1F;
+  --label-2: rgba(60, 60, 67, 0.72);
+  --label-3: rgba(60, 60, 67, 0.48);
+  --fill: rgba(120, 120, 128, 0.12);
+  --fill-hover: rgba(120, 120, 128, 0.18);
+
+  --accent: #0A4D9C;
+  --accent-hover: #083E7F;
+  --accent-soft: rgba(10, 77, 156, 0.10);
+  --ok: #1E7A34;
+  --ok-soft: rgba(30, 122, 52, 0.12);
+  --warn: #9A5200;
+  --warn-soft: rgba(154, 82, 0, 0.11);
+  --bad: #C42525;
+  --bad-soft: rgba(196, 37, 37, 0.12);
+
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-rim:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.88),
+    inset 0 -0.75px 0.5px rgba(0, 0, 0, 0.07),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.65);
+  --glass-shadow:
+    0 10px 28px rgba(15, 23, 42, 0.10),
+    0 2px 6px rgba(15, 23, 42, 0.05);
+
+  --seg-track: rgba(120, 120, 128, 0.14);
+  --seg-knob: rgba(255, 255, 255, 0.94);
+  --seg-knob-shadow: 0 2px 7px rgba(0, 0, 0, 0.09), 0 0.5px 1px rgba(0, 0, 0, 0.06);
+  --scrim: rgba(12, 18, 30, 0.24);
+
+  --r-group: 16px;
+  --r-sheet: 22px;
+  --r-pill: 9999px;
+  --spring: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+:root[data-theme="dark"] {
+  --panel-bg: #14161B;
+  --group-bg: #1E2027;
+  --sheet-bg: #181A21;
+  --separator: rgba(235, 235, 245, 0.10);
+  --label: #F5F5F7;
+  --label-2: rgba(235, 235, 245, 0.68);
+  --label-3: rgba(235, 235, 245, 0.45);
+  --fill: rgba(120, 120, 128, 0.24);
+  --fill-hover: rgba(120, 120, 128, 0.32);
+
+  --accent: #3B82F6;
+  --accent-hover: #5294FF;
+  --accent-soft: rgba(59, 130, 246, 0.16);
+  --ok: #30D158;
+  --ok-soft: rgba(48, 209, 88, 0.16);
+  --warn: #FF9F0A;
+  --warn-soft: rgba(255, 159, 10, 0.16);
+  --bad: #FF453A;
+  --bad-soft: rgba(255, 69, 58, 0.18);
+
+  --glass-bg: rgba(38, 42, 52, 0.58);
+  --glass-rim:
+    inset 0 1px 0.5px rgba(255, 255, 255, 0.24),
+    inset 0 -0.75px 0.5px rgba(0, 0, 0, 0.45),
+    inset 0 0 0 0.5px rgba(255, 255, 255, 0.11);
+  --glass-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.42),
+    0 2px 8px rgba(0, 0, 0, 0.25);
+
+  --seg-track: rgba(255, 255, 255, 0.09);
+  --seg-knob: rgba(255, 255, 255, 0.20);
+  --seg-knob-shadow: 0 2px 8px rgba(0, 0, 0, 0.35), inset 0 0.5px 0 rgba(255, 255, 255, 0.28);
+  --scrim: rgba(0, 0, 0, 0.50);
+}
